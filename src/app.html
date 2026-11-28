@@ -787,7 +787,7 @@ function analyze(sw=S,cfg=mainCfg()){
     crop:(()=>{const seg=[];for(let i=Math.max(0,adr-10);i<=adr;i++){const q=F[i].p,sm=mid(q[11],q[12]),hm=mid(q[23],q[24]);
         seg.push(dist(q[0],sm)+dist(sm,hm)+(dist(q[23],q[25])+dist(q[24],q[26]))/2+(dist(q[25],q[27])+dist(q[26],q[28]))/2)}
       seg.sort((a,b)=>a-b);const L=seg[seg.length>>1];
-      const ank=mid(p0[27],p0[28]),h=L*1.9,w=h*0.75,bottom=Math.max(p0[27][1],p0[28][1])+L*0.12;
+      const ank=mid(p0[27],p0[28]),h=L*2.4,w=h*0.75,bottom=Math.max(p0[27][1],p0[28][1])+L*0.22;
       return {x:ank[0]-w/2,y:bottom-h,w,h}})()};
 }
 
