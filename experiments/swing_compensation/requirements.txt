@@ -1,0 +1,7 @@
+# same as tools/split_swings.py, plus matplotlib for the graphs
+mediapipe
+opencv-python
+onnxruntime
+rtmlib
+numpy
+matplotlib
