@@ -147,6 +147,8 @@ td .ref{display:block;font-size:10.5px;color:var(--muted);font-family:var(--f-bo
 .hc-ph{display:block;background:radial-gradient(circle at 50% 70%,rgba(201,168,106,.35) 0 7px,transparent 8px),var(--stage)}
 .hc-body{min-width:0;display:flex;flex-direction:column;gap:3px}
 .hc-date{font-family:var(--f-display);font-weight:700;font-size:clamp(17px,5vw,20px);line-height:1.1;white-space:nowrap}
+.hc-name{font-size:14px;font-weight:600;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+#hName{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
 .hc-date small{font-family:var(--f-body);font-size:12px;font-weight:500;color:var(--muted);margin-left:2px}
 .hc-meta{font-size:12px;color:var(--muted)}
 .hc-stats{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted)}
@@ -529,6 +531,7 @@ td.num{font-weight:600;letter-spacing:-.01em}
 <section class="sheet" id="hSheet" role="dialog" aria-modal="true" aria-labelledby="hTitle" hidden>
   <div class="sheet-head"><h2 id="hTitle">履歴の編集</h2><button class="btn primary sheet-done" id="hSave">保存</button></div>
   <div class="sheet-body">
+    <div class="sfield" id="hNameF"><label class="slabel" for="hName">名前</label><input id="hName" maxlength="40" autocomplete="off" placeholder="例：ドライバー・練習場、レッスン後 など"><p class="shelp">履歴の一覧では撮影日の下に、比較画面では撮影日の代わりにこの名前が表示されます</p></div>
     <div class="sfield" id="hDateF"><label class="slabel" for="hDate">撮影日</label><input id="hDate" type="date"></div>
     <div class="sfield"><label class="slabel" for="hMemo">メモ</label><textarea id="hMemo" rows="5" maxlength="1000" placeholder="例：ドライバー、練習場、トップで間をとる意識"></textarea></div>
     <button class="btn danger" id="hDel">この履歴を削除</button>
@@ -1521,7 +1524,7 @@ async function loadRecord(sw,rec,videoEl,ids,cfgFn){
   if(!vb||!vb.size)throw new Error('この履歴の動画を読み込めませんでした。お手数ですが、動画をもう一度解析してください。');
   await loadVideoFile(videoEl,vb);
   Object.entries(ids).forEach(([k,id])=>{$(id).value=String(rec.cfg[k])});
-  Object.assign(sw,{video:videoEl,source:'video',W:rec.W,H:rec.H,rtm:rec.rtm,hw:rec.hw,name:fmtDate(rec.date).main,label:fmtDate(rec.date).main,histId:rec.id,edits:{},orig:{},lockP:null,i:0,
+  Object.assign(sw,{video:videoEl,source:'video',W:rec.W,H:rec.H,rtm:rec.rtm,hw:rec.hw,name:rec.title||fmtDate(rec.date).main,label:rec.title||fmtDate(rec.date).main,histId:rec.id,edits:{},orig:{},lockP:null,i:0,
     frames:rec.frames.map(f=>({t:f.t,p:f.p.map(q=>[...q]),w:f.w}))});
   sw.thumbs=(await Promise.all((rec.thumbs||[]).map(async th=>{try{return {t:th.t,c:th.url?await urlToCanvas(th.url):await blobToCanvas(th.blob)}}catch(e){return null}}))).filter(Boolean);
   analyze(sw,cfgFn());
@@ -1531,7 +1534,7 @@ async function openRecordMain(rec){
   runId++;stop();if(editMode)setEdit(false);
   await loadRecord(S,rec,video,MAIN_IDS,mainCfg);try{syncSeg();updSummary()}catch(e){}
   setMainUI('done');layoutStage();renderPanel();seek(S.A.P[1]);onMainChanged();
-  $('notice').querySelector('strong').textContent='履歴';$('noticeText').textContent=`${fmtDate(rec.date).main} のスイングを開きました。`;
+  $('notice').querySelector('strong').textContent='履歴';$('noticeText').textContent=`${fmtDate(rec.date).main}${rec.title?'「'+rec.title+'」':''} のスイングを開きました。`;
   setMemoUI();$('mainMemo').value=rec.memo||'';S.monSpace={t0:0,sx:1,sy:1,a:-1,b:1e9};
 }
 let histSel=null,posterUrls=[];
@@ -1555,11 +1558,11 @@ async function renderHistory(){
   $('histList').innerHTML=list.map(r=>{const u=r.posterUrl||'';const f=fmtDate(r.date),sm=r.summary||{};
     const st=[sm.tempo?`<span>テンポ <b>${f1(sm.tempo)}</b>:1</span>`:'',sm.sh!=null?`<span>肩 <b>${f0(sm.sh)}</b>°</span>`:'',sm.head!=null?`<span>頭 <b>${f1(sm.head)}</b>cm</span>`:''].join('');
     return `<article class="hcard${histSel&&histSel.includes(r.id)?' sel':''}" data-id="${r.id}"><span class="hc-check" aria-hidden="true">✓</span>
-      <button class="hc-main" data-act="open">${u?`<img alt="" src="${u}">`:'<span class="hc-ph" aria-hidden="true"></span>'}<div class="hc-body"><div class="hc-date">${f.main}<small>${f.wd}</small></div>
+      <button class="hc-main" data-act="open">${u?`<img alt="" src="${u}">`:'<span class="hc-ph" aria-hidden="true"></span>'}<div class="hc-body"><div class="hc-date">${f.main}<small>${f.wd}</small></div>${r.title?'<div class="hc-name"></div>':''}
       <div class="hc-meta">${(sm.hand||r.cfg.hand)==='L'?'左打ち':'右打ち'}・${(sm.view||r.cfg.view)==='dtl'?'後方':'正面'}${r.mon&&r.mon.state==='done'?'・<span class="hc-mon">提供済み</span>':''}</div><div class="hc-stats">${st}</div>${r.memo?`<div class="hc-memo"></div>`:''}</div></button>
       <button class="hc-memo-btn" data-act="memo" aria-label="メモを書く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z M14 6l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>メモ</span></button>
-      <button class="hc-more" data-act="edit" aria-label="撮影日の変更・削除">⋯</button></article>`}).join('');
-  list.forEach(r=>{if(r.memo){const m=$('histList').querySelector(`[data-id="${r.id}"] .hc-memo`);if(m)m.textContent=r.memo}});
+      <button class="hc-more" data-act="edit" aria-label="名前・撮影日の変更・削除">⋯</button></article>`}).join('');
+  list.forEach(r=>{if(r.title){const t=$('histList').querySelector(`[data-id="${r.id}"] .hc-name`);if(t)t.textContent=r.title}if(r.memo){const m=$('histList').querySelector(`[data-id="${r.id}"] .hc-memo`);if(m)m.textContent=r.memo}});
   $('histList').querySelectorAll('.hcard').forEach(card=>{const id=card.dataset.id,rec=list.find(r=>r.id===id);
     card.querySelector('.hc-main').onclick=async()=>{
       if(histSel){const k=histSel.indexOf(id);if(k>=0)histSel.splice(k,1);else if(histSel.length<2)histSel.push(id);updCmpBar();card.classList.toggle('sel',histSel.includes(id));return}
@@ -1659,9 +1662,9 @@ $('cmpGo').onclick=async()=>{if(!histSel||histSel.length!==2)return;$('cmpGo').d
     location.hash='#compare';
   }catch(e){console.error(e);$('cmpCount').textContent='読み込めませんでした：'+(e.message||'');$('cmpGo').disabled=false}};
 let hEditing=null;
-function openHEdit(rec,memo){hEditing=rec;$('hDate').value=rec.date;$('hMemo').value=rec.memo||'';$('hDel').textContent='この履歴を削除';$('hDel').dataset.armed='';$('hTitle').textContent=memo?'メモ':'履歴の編集';$('hDateF').hidden=!!memo;$('hDel').hidden=!!memo;openSheet('hSheet');if(memo)setTimeout(()=>$('hMemo').focus(),60)}
-$('hSave').onclick=async()=>{if(!hEditing)return;const d=$('hDate').value||hEditing.date;await hPatch(hEditing.id,{date:d,memo:$('hMemo').value.trim().slice(0,1000)});if(S.histId===hEditing.id)$('mainMemo').value=$('hMemo').value.trim().slice(0,1000);
-  if(S.histId===hEditing.id){S.label=fmtDate(d).main}if(M.histId===hEditing.id){M.label=fmtDate(d).main}setCmpLabels();hEditing=null;closeSheet();renderHistory()};
+function openHEdit(rec,memo){hEditing=rec;$('hDate').value=rec.date;$('hMemo').value=rec.memo||'';$('hDel').textContent='この履歴を削除';$('hDel').dataset.armed='';$('hTitle').textContent=memo?'メモ':'履歴の編集';$('hDateF').hidden=!!memo;$('hNameF').hidden=!!memo;$('hName').value=rec.title||'';$('hDel').hidden=!!memo;openSheet('hSheet');if(memo)setTimeout(()=>$('hMemo').focus(),60)}
+$('hSave').onclick=async()=>{if(!hEditing)return;const d=$('hDate').value||hEditing.date;const nm=$('hName').value.trim().slice(0,40);await hPatch(hEditing.id,{date:d,title:nm,memo:$('hMemo').value.trim().slice(0,1000)});if(S.histId===hEditing.id)$('mainMemo').value=$('hMemo').value.trim().slice(0,1000);
+  const lb=nm||fmtDate(d).main;if(S.histId===hEditing.id){S.label=lb}if(M.histId===hEditing.id){M.label=lb}setCmpLabels();hEditing=null;closeSheet();renderHistory()};
 $('hDel').onclick=async()=>{if(!hEditing)return;const b=$('hDel');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='もう一度押すと削除します';return}
   await hDelete(hEditing.id);if(S.histId===hEditing.id){S.histId=null;setMemoUI()}hEditing=null;closeSheet();renderHistory()};
 function setCmpLabels(){const a=M.label||'お手本',b=S.label||'自分';['cmLabA','stLabA'].forEach(id=>$(id).textContent=a);['cmLabB','stLabB'].forEach(id=>$(id).textContent=b)}
